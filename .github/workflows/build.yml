@@ -1,0 +1,50 @@
+name: Build JavaCraft APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Clone Amethyst
+        run: git clone --recursive https://github.com/AngelAuraMC/Amethyst-Android.git amethyst
+
+      - name: Apply JavaCraft branding
+        run: |
+          chmod +x apply_customization.sh
+          ./apply_customization.sh
+
+      - name: Build APK
+        working-directory: amethyst
+        run: |
+          chmod +x gradlew
+          ./gradlew :app_pojavlauncher:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JavaCraft-debug-apk
+          path: amethyst/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
